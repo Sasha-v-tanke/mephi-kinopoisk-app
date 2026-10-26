@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 fun MainScreen() {
@@ -18,6 +19,7 @@ fun MainScreen() {
 }
 
 @Composable
+@Preview
 private fun MainScreenPreview() {
     MaterialTheme {
         MainScreen()
