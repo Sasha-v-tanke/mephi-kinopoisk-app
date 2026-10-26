@@ -34,3 +34,8 @@ plugins {
 include(":androidApp")
 include(":desktopApp")
 include(":shared")
+include(":core:domain")
+include(":core:db")
+include(":core:network")
+include(":features:main")
+include(":features:detail")
