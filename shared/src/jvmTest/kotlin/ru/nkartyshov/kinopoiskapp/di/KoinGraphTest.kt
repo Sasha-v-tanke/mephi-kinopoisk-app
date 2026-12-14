@@ -16,12 +16,17 @@ import org.koin.dsl.module
 import org.koin.test.verify.verify
 import ru.nkartyshov.detail.DetailState
 import ru.nkartyshov.detail.DetailVewModel
+import ru.nkartyshov.db.di.FILM_DATABASE_PATH_PROPERTY
+import ru.nkartyshov.domain.FavoritesRepository
 import ru.nkartyshov.domain.Film
 import ru.nkartyshov.domain.FilmRepository
+import ru.nkartyshov.domain.use_case.GetFavoritesUseCase
+import ru.nkartyshov.domain.use_case.SetFavoriteUseCase
 import ru.nkartyshov.favorites.FavoritesState
 import ru.nkartyshov.favorites.FavoritesViewModel
 import ru.nkartyshov.main.MainState
 import ru.nkartyshov.main.MainViewModel
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -48,6 +53,24 @@ class KoinGraphTest {
             assertSame(repository, application.koin.get<FilmRepository>())
         } finally {
             application.close()
+        }
+    }
+
+    @Test
+    fun resolvesFavoritesDependencies() {
+        val directory = Files.createTempDirectory("kinopoisk-koin").toFile()
+        val application = koinApplication {
+            properties(mapOf(FILM_DATABASE_PATH_PROPERTY to directory.resolve("films.db").absolutePath))
+            modules(sharedModule)
+        }
+        try {
+            val repository = application.koin.get<FavoritesRepository>()
+            assertSame(repository, application.koin.get<FavoritesRepository>())
+            application.koin.get<SetFavoriteUseCase>()
+            application.koin.get<GetFavoritesUseCase>()
+        } finally {
+            application.close()
+            directory.deleteRecursively()
         }
     }
 
