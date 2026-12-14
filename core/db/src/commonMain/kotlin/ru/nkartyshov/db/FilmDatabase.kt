@@ -1,5 +1,6 @@
 package ru.nkartyshov.db
 
+import androidx.room.AutoMigration
 import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
@@ -9,7 +10,12 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
-@Database(entities = [FilmEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [FilmEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 @TypeConverters(FilmConverters::class)
 @ConstructedBy(FilmDatabaseConstructor::class)
 internal abstract class FilmDatabase : RoomDatabase() {

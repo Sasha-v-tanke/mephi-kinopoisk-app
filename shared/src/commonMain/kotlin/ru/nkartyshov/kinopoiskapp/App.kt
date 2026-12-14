@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import org.koin.compose.KoinApplication
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.module.Module
 import org.koin.dsl.koinConfiguration
 import ru.nkartyshov.detail.DetailScreen
 import ru.nkartyshov.kinopoiskapp.di.sharedModule
@@ -24,11 +25,17 @@ import ru.nkartyshov.network.di.KINOPOISK_API_KEY_PROPERTY
 
 @Composable
 fun App(apiKey: String = "") {
+    App(apiKey, platformModule = null)
+}
+
+@Composable
+internal fun App(apiKey: String, platformModule: Module?) {
     MaterialTheme {
         KoinApplication(
             configuration = koinConfiguration {
                 properties(mapOf(KINOPOISK_API_KEY_PROPERTY to apiKey))
                 modules(sharedModule)
+                platformModule?.let { modules(it) }
             },
         ) {
             val mainViewModel: MainViewModel = koinViewModel()

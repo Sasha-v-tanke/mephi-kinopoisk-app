@@ -3,12 +3,18 @@ package ru.nkartyshov.domain.di
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import ru.nkartyshov.domain.use_case.GetFavoritesUseCase
+import ru.nkartyshov.domain.use_case.GetFavoritesUseCaseImpl
 import ru.nkartyshov.domain.use_case.GetFilmUseCase
 import ru.nkartyshov.domain.use_case.GetFilmUseCaseImpl
 import ru.nkartyshov.domain.use_case.GetFilmsUseCase
 import ru.nkartyshov.domain.use_case.GetFilmsUseCaseIml
+import ru.nkartyshov.domain.use_case.SetFavoriteUseCase
+import ru.nkartyshov.domain.use_case.SetFavoriteUseCaseImpl
 
 val domainModule = module {
+    factoryOf(::SetFavoriteUseCaseImpl).bind<SetFavoriteUseCase>()
+    factoryOf(::GetFavoritesUseCaseImpl).bind<GetFavoritesUseCase>()
     factoryOf(::GetFilmUseCaseImpl).bind<GetFilmUseCase>()
     factoryOf(::GetFilmsUseCaseIml).bind<GetFilmsUseCase>()
 }

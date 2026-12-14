@@ -45,6 +45,10 @@ kotlin {
             implementation(libs.koin.core)
         }
 
+        jvmTest {
+            resources.srcDir("schemas")
+        }
+
         commonTest {
             dependencies {
                 implementation(libs.kotlin.test)

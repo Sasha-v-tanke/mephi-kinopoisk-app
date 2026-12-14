@@ -1,5 +1,6 @@
 package ru.nkartyshov.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -13,4 +14,5 @@ internal data class FilmEntity(
     val ratingKinopoisk: Double? = null,
     val posterUrl: String? = null,
     val description: String? = null,
+    @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
 )
