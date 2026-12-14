@@ -35,6 +35,7 @@ import ru.nkartyshov.domain.Film
 fun MainScreen(
     viewModel: MainViewModel = koinViewModel(),
     onOpenFilm: (String) -> Unit = {},
+    onOpenFavorites: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -42,6 +43,9 @@ fun MainScreen(
         TopAppBar(
             title = { Text(text = "Kinopoisk " + getPlatformName()) },
             actions = {
+                TextButton(onClick = onOpenFavorites) {
+                    Text(text = "Избранное")
+                }
                 val data = state as? MainState.Data
                 TextButton(
                     onClick = viewModel::refresh,
