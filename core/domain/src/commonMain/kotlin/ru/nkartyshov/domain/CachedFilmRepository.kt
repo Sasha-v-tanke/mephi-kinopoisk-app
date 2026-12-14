@@ -6,7 +6,7 @@ internal class CachedFilmRepository(
 ) : FilmRepository {
 
     override suspend fun getFilms(page: Int): FilmPage {
-        if (page <= 0) throw FilmRequestException("Некорректный номер страницы")
+        if (page <= 0) throw FilmRequestException("Некорректный номер страницы", failure = FilmRequestFailure.INVALID_PAGE)
 
         val films = try {
             remote.getFilms(page)
@@ -20,7 +20,7 @@ internal class CachedFilmRepository(
 
     override suspend fun getFilm(id: String): Film? {
         if (id.toIntOrNull()?.let { it > 0 } != true) {
-            throw FilmRequestException("Некорректный идентификатор фильма")
+            throw FilmRequestException("Некорректный идентификатор фильма", failure = FilmRequestFailure.INVALID_FILM_ID)
         }
 
         val film = try {

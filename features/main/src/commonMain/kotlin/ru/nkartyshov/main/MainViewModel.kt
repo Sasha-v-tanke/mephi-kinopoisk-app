@@ -13,8 +13,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.nkartyshov.domain.Film
 import ru.nkartyshov.domain.FilmRequestException
+import ru.nkartyshov.domain.FilmRequestFailure
 import ru.nkartyshov.domain.use_case.GetFavoritesUseCase
 import ru.nkartyshov.domain.use_case.GetFilmsUseCase
+
+sealed interface MainError {
+    data class Request(val failure: FilmRequestFailure) : MainError
+    data object FavoritesRead : MainError
+}
 
 sealed interface MainState {
 
@@ -24,15 +30,15 @@ sealed interface MainState {
         val films: List<Film>,
         val favoriteIds: Set<String> = emptySet(),
         val refreshing: Boolean = false,
-        val error: String? = null,
+        val error: MainError? = null,
         val page: Int = 1,
         val totalPages: Int? = null,
         val loadingNextPage: Boolean = false,
         val endReached: Boolean = false,
-        val nextPageError: String? = null,
+        val nextPageError: MainError? = null,
     ) : MainState
 
-    data class Error(val message: String) : MainState
+    data class Error(val reason: MainError) : MainState
 }
 
 class MainViewModel(
@@ -50,7 +56,7 @@ class MainViewModel(
             current
         }
     }.catch {
-        emit(MainState.Error("Не удалось прочитать избранное"))
+        emit(MainState.Error(MainError.FavoritesRead))
     }.stateIn(viewModelScope, SharingStarted.Eagerly, MainState.Loading)
 
     init {
@@ -74,8 +80,8 @@ class MainViewModel(
                 catalog.value = previous ?: MainState.Loading
                 throw e
             } catch (e: Exception) {
-                val message = (e as? FilmRequestException)?.message ?: "Не удалось загрузить фильмы"
-                catalog.value = previous?.copy(refreshing = false, error = message) ?: MainState.Error(message)
+                val reason = MainError.Request((e as? FilmRequestException)?.failure ?: FilmRequestFailure.UNKNOWN)
+                catalog.value = previous?.copy(refreshing = false, error = reason) ?: MainState.Error(reason)
             }
         }
     }
@@ -102,8 +108,8 @@ class MainViewModel(
                 catalog.value = previous
                 throw e
             } catch (e: Exception) {
-                val message = (e as? FilmRequestException)?.message ?: "Не удалось загрузить фильмы"
-                catalog.value = previous.copy(loadingNextPage = false, nextPageError = message)
+                val reason = MainError.Request((e as? FilmRequestException)?.failure ?: FilmRequestFailure.UNKNOWN)
+                catalog.value = previous.copy(loadingNextPage = false, nextPageError = reason)
             }
         }
     }

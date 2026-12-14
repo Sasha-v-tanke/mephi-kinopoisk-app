@@ -7,6 +7,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
@@ -23,6 +24,12 @@ import ru.nkartyshov.kinopoiskapp.di.sharedModule
 import ru.nkartyshov.main.MainScreen
 import ru.nkartyshov.main.MainViewModel
 import ru.nkartyshov.network.di.KINOPOISK_API_KEY_PROPERTY
+import ru.nkartyshov.profile.ProfileScreen
+
+private val appRouteSaver = Saver<AppRoute, String>(
+    save = { it.toSavedRoute() },
+    restore = ::restoreAppRoute,
+)
 
 @Composable
 fun App(apiKey: String = "") {
@@ -39,31 +46,31 @@ internal fun App(apiKey: String, platformModule: Module?) {
             },
         ) {
             val mainViewModel: MainViewModel = koinViewModel()
-            var selectedFilmId by rememberSaveable { mutableStateOf<String?>(null) }
-            var favoritesOpened by rememberSaveable { mutableStateOf(false) }
+            var route by rememberSaveable(stateSaver = appRouteSaver) { mutableStateOf<AppRoute>(AppRoute.Main) }
 
-            val id = selectedFilmId
-            if (favoritesOpened) {
-                FavoritesScreen(onBack = { favoritesOpened = false })
-            } else if (id == null) {
-                MainScreen(
-                    onOpenFilm = { selectedFilmId = it },
-                    onOpenFavorites = { favoritesOpened = true },
+            when (val current = route) {
+                AppRoute.Main -> MainScreen(
+                    onOpenFilm = { route = AppRoute.Detail(it) },
+                    onOpenFavorites = { route = AppRoute.Favorites },
+                    onOpenProfile = { route = AppRoute.Profile },
                     viewModel = mainViewModel,
                 )
-            } else {
-                val owner = remember(id) {
-                    object : ViewModelStoreOwner {
-                        override val viewModelStore = ViewModelStore()
+                AppRoute.Favorites -> FavoritesScreen(onBack = { route = AppRoute.Main })
+                AppRoute.Profile -> ProfileScreen(onBack = { route = AppRoute.Main })
+                is AppRoute.Detail -> {
+                    val owner = remember(current.id) {
+                        object : ViewModelStoreOwner {
+                            override val viewModelStore = ViewModelStore()
+                        }
                     }
-                }
 
-                DisposableEffect(owner) {
-                    onDispose { owner.viewModelStore.clear() }
-                }
+                    DisposableEffect(owner) {
+                        onDispose { owner.viewModelStore.clear() }
+                    }
 
-                CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-                    DetailScreen(id = id, onBack = { selectedFilmId = null })
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                        DetailScreen(id = current.id, onBack = { route = AppRoute.Main })
+                    }
                 }
             }
         }

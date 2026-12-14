@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_title">Kinopoisk (%1$s)</string>
+    <string name="favorites">Favorites</string>
+    <string name="profile">Profile</string>
+    <string name="refresh">Refresh</string>
+    <string name="refreshing">Refreshing…</string>
+    <string name="retry">Retry</string>
+    <string name="is_favorite">In favorites</string>
+    <string name="load_error">Could not load films</string>
+    <string name="favorites_read_error">Could not read favorites</string>
+    <string name="invalid_page">Invalid page number</string>
+    <string name="invalid_page_count">Invalid page count</string>
+    <string name="invalid_film_id">Invalid film ID</string>
+    <string name="wrong_film">Received a different film</string>
+    <string name="missing_api_key">Kinopoisk API key is not configured</string>
+    <string name="authorization_error">Kinopoisk API authorization error</string>
+    <string name="rate_limit">Request limit exceeded</string>
+    <string name="server_error">Kinopoisk server error</string>
+    <string name="response_error">Could not retrieve data</string>
+    <string name="timeout">Request timed out</string>
+    <string name="serialization_error">Could not read server response</string>
+    <string name="network_error">Could not retrieve data from Kinopoisk</string>
+</resources>

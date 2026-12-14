@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.setMain
 import ru.nkartyshov.domain.Film
 import ru.nkartyshov.domain.FilmPage
 import ru.nkartyshov.domain.FilmRequestException
+import ru.nkartyshov.domain.FilmRequestFailure
 import ru.nkartyshov.domain.use_case.GetFavoritesUseCase
 import ru.nkartyshov.domain.use_case.GetFilmsUseCase
 import kotlin.test.Test
@@ -84,7 +85,7 @@ class MainViewModelTest {
         var fail = false
         val viewModel = viewModel(favorites) { page ->
             requests.add(page)
-            if (fail) throw FilmRequestException("Offline")
+            if (fail) throw FilmRequestException("Offline", failure = FilmRequestFailure.NETWORK)
             when (page) {
                 1 -> FilmPage(listOf(if (refreshing) updated else first), 2)
                 2 -> FilmPage(listOf(film("2")), 2)
@@ -102,7 +103,7 @@ class MainViewModelTest {
             runCurrent()
             assertEquals(2, data(viewModel).page)
             assertEquals(listOf(first, film("2")), data(viewModel).films)
-            assertEquals("Offline", data(viewModel).error)
+            assertEquals(MainError.Request(FilmRequestFailure.NETWORK), data(viewModel).error)
 
             fail = false
             refreshing = true
@@ -133,7 +134,7 @@ class MainViewModelTest {
             requests.add(page)
             when (page) {
                 1 -> FilmPage(listOf(first), null)
-                2 -> if (fail) throw FilmRequestException("Offline") else FilmPage(listOf(first), null)
+                2 -> if (fail) throw FilmRequestException("Offline", failure = FilmRequestFailure.NETWORK) else FilmPage(listOf(first), null)
                 3 -> FilmPage(emptyList(), null)
                 else -> error("Unexpected page")
             }
@@ -144,7 +145,7 @@ class MainViewModelTest {
             runCurrent()
             assertEquals(1, data(viewModel).page)
             assertEquals(listOf(first), data(viewModel).films)
-            assertEquals("Offline", data(viewModel).nextPageError)
+            assertEquals(MainError.Request(FilmRequestFailure.NETWORK), data(viewModel).nextPageError)
             assertFalse(data(viewModel).loadingNextPage)
 
             fail = false

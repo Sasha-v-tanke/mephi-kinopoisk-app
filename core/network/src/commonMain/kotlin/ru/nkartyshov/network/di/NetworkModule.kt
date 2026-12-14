@@ -14,6 +14,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 import ru.nkartyshov.domain.FilmRemoteDataSource
 import ru.nkartyshov.domain.FilmRequestException
+import ru.nkartyshov.domain.FilmRequestFailure
 import ru.nkartyshov.network.FilmRepositoryImpl
 import ru.nkartyshov.network.KinopoiskApi
 import ru.nkartyshov.network.KinopoiskApiImpl
@@ -49,7 +50,7 @@ internal fun HttpClientConfig<*>.configureKinopoisk(apiKey: String) {
     expectSuccess = true
     defaultRequest {
         if (apiKey.isBlank()) {
-            throw FilmRequestException("Не настроен ключ Kinopoisk API")
+            throw FilmRequestException("Не настроен ключ Kinopoisk API", failure = FilmRequestFailure.MISSING_API_KEY)
         }
 
         url("https://kinopoiskapiunofficial.tech/api/v2.2/")
