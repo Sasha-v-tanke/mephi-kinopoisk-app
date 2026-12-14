@@ -1,30 +1,73 @@
 package ru.nkartyshov.kinopoiskapp.di
 
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.koin.core.annotation.KoinExperimentalAPI
-import org.koin.test.verify.verifyAll
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+import org.koin.test.verify.verify
 import ru.nkartyshov.detail.DetailState
 import ru.nkartyshov.detail.DetailVewModel
+import ru.nkartyshov.domain.Film
+import ru.nkartyshov.domain.FilmRepository
 import ru.nkartyshov.favorites.FavoritesState
 import ru.nkartyshov.favorites.FavoritesViewModel
 import ru.nkartyshov.main.MainState
 import ru.nkartyshov.main.MainViewModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 class KoinGraphTest {
 
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun verify() {
-        listOf(sharedModule)
-            .verifyAll()
+        sharedModule.verify(
+            extraTypes = listOf(
+                String::class,
+                HttpClientEngine::class,
+                HttpClientConfig::class,
+            ),
+        )
     }
 
     @Test
-    fun resolvesAllFeatureViewModels() {
+    fun resolvesNetworkRepository() {
         val application = koinApplication { modules(sharedModule) }
+        try {
+            val repository = application.koin.get<FilmRepository>()
+            assertSame(repository, application.koin.get<FilmRepository>())
+        } finally {
+            application.close()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun resolvesAllFeatureViewModels() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+
+        val film = Film("123", "Film", emptyList(), emptyList(), description = "Description")
+        val testModule = module {
+            single<FilmRepository> {
+                object : FilmRepository {
+                    override suspend fun getFilms(page: Int): List<Film> = listOf(film)
+
+                    override suspend fun getFilm(id: String): Film? = film.takeIf { it.id == id }
+                }
+            }
+        }
+
+        val application = koinApplication { modules(sharedModule, testModule) }
         try {
             val main = application.koin.get<MainViewModel>()
             val detail = application.koin.get<DetailVewModel> { parametersOf("123") }
@@ -33,8 +76,13 @@ class KoinGraphTest {
             assertEquals(MainState.Loading, main.state.value)
             assertEquals(DetailState.Loading, detail.state.value)
             assertEquals(FavoritesState.Empty, favorites.state.value)
+
+            runCurrent()
+            assertEquals(MainState.Data(listOf(film)), main.state.value)
+            assertEquals(DetailState.Data(film), detail.state.value)
         } finally {
             application.close()
+            Dispatchers.resetMain()
         }
     }
 }

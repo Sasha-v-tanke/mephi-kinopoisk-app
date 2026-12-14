@@ -8,6 +8,6 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "KinopoiskApp",
     ) {
-        App()
+        App(apiKey = System.getenv("KINOPOISK_API_KEY").orEmpty())
     }
 }

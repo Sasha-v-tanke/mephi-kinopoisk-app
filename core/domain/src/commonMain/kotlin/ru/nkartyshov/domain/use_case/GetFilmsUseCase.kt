@@ -5,14 +5,13 @@ import ru.nkartyshov.domain.FilmRepository
 
 interface GetFilmsUseCase {
 
-    operator fun invoke(): List<Film>
+    suspend operator fun invoke(page: Int): List<Film>
 }
 
 internal class GetFilmsUseCaseIml(
     private val filmRepository: FilmRepository,
 ) : GetFilmsUseCase {
 
-    override fun invoke(): List<Film> {
-        TODO("Not yet implemented")
-    }
+    override suspend fun invoke(page: Int): List<Film> =
+        filmRepository.getFilms(page)
 }

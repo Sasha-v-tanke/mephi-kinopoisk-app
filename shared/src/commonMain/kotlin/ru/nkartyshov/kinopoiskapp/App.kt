@@ -2,18 +2,65 @@ package ru.nkartyshov.kinopoiskapp
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import org.koin.compose.KoinApplication
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.dsl.koinConfiguration
+import ru.nkartyshov.detail.DetailScreen
 import ru.nkartyshov.kinopoiskapp.di.sharedModule
 import ru.nkartyshov.main.MainScreen
+import ru.nkartyshov.main.MainViewModel
+import ru.nkartyshov.network.di.KINOPOISK_API_KEY_PROPERTY
 
 @Composable
-@Preview
-fun App() {
+fun App(apiKey: String = "") {
     MaterialTheme {
-        KoinApplication(configuration = koinConfiguration { modules(sharedModule) }) {
-            MainScreen()
+        KoinApplication(
+            configuration = koinConfiguration {
+                properties(mapOf(KINOPOISK_API_KEY_PROPERTY to apiKey))
+                modules(sharedModule)
+            },
+        ) {
+            val mainViewModel: MainViewModel = koinViewModel()
+            var selectedFilmId by rememberSaveable { mutableStateOf<String?>(null) }
+
+            val id = selectedFilmId
+            if (id == null) {
+                MainScreen(
+                    onOpenFilm = { selectedFilmId = it },
+                    viewModel = mainViewModel,
+                )
+            } else {
+                val owner = remember(id) {
+                    object : ViewModelStoreOwner {
+                        override val viewModelStore = ViewModelStore()
+                    }
+                }
+
+                DisposableEffect(owner) {
+                    onDispose { owner.viewModelStore.clear() }
+                }
+
+                CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                    DetailScreen(id = id, onBack = { selectedFilmId = null })
+                }
+            }
         }
     }
+}
+
+@Preview
+@Composable
+private fun AppPreview() {
+    App()
 }
