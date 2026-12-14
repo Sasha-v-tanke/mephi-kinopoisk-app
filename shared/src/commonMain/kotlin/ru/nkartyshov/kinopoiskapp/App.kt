@@ -34,8 +34,7 @@ internal fun App(apiKey: String, platformModule: Module?) {
         KoinApplication(
             configuration = koinConfiguration {
                 properties(mapOf(KINOPOISK_API_KEY_PROPERTY to apiKey))
-                modules(sharedModule)
-                platformModule?.let { modules(it) }
+                modules(*listOfNotNull(sharedModule, platformModule).toTypedArray())
             },
         ) {
             val mainViewModel: MainViewModel = koinViewModel()
