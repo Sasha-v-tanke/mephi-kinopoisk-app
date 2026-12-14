@@ -31,18 +31,19 @@ internal abstract class FilmDao {
     abstract suspend fun upsertPage(page: CatalogPageEntity)
 
     @Transaction
-    open suspend fun readPage(page: Int): List<FilmEntity>? {
-        val ids = getPage(page)?.filmIds ?: return null
-        if (ids.isEmpty()) return emptyList()
+    open suspend fun readPage(page: Int): StoredCatalogPage? {
+        val stored = getPage(page) ?: return null
+        val ids = stored.filmIds
+        if (ids.isEmpty()) return StoredCatalogPage(emptyList(), stored.totalPages)
 
         val films = getFilms(ids).associateBy { it.id }
-        return ids.map { films.getValue(it) }
+        return StoredCatalogPage(ids.map { films.getValue(it) }, stored.totalPages)
     }
 
     @Transaction
-    open suspend fun savePage(page: Int, films: List<FilmEntity>) {
+    open suspend fun savePage(page: Int, films: List<FilmEntity>, totalPages: Int?) {
         films.forEach { mergeFilm(it) }
-        upsertPage(CatalogPageEntity(page, films.map { it.id }))
+        upsertPage(CatalogPageEntity(page, films.map { it.id }, totalPages))
     }
 
     @Transaction

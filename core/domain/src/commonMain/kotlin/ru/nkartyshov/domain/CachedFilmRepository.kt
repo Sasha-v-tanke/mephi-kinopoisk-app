@@ -5,7 +5,7 @@ internal class CachedFilmRepository(
     private val cache: FilmCache,
 ) : FilmRepository {
 
-    override suspend fun getFilms(page: Int): List<Film> {
+    override suspend fun getFilms(page: Int): FilmPage {
         if (page <= 0) throw FilmRequestException("Некорректный номер страницы")
 
         val films = try {

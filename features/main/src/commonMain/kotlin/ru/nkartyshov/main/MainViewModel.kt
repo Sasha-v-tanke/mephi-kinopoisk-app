@@ -25,6 +25,11 @@ sealed interface MainState {
         val favoriteIds: Set<String> = emptySet(),
         val refreshing: Boolean = false,
         val error: String? = null,
+        val page: Int = 1,
+        val totalPages: Int? = null,
+        val loadingNextPage: Boolean = false,
+        val endReached: Boolean = false,
+        val nextPageError: String? = null,
     ) : MainState
 
     data class Error(val message: String) : MainState
@@ -59,12 +64,46 @@ class MainViewModel(
         catalog.value = previous?.copy(refreshing = true, error = null) ?: MainState.Loading
         loadJob = viewModelScope.launch {
             try {
-                catalog.value = MainState.Data(getFilmsUseCase(1))
+                val result = getFilmsUseCase(1)
+                catalog.value = MainState.Data(
+                    films = result.films.distinctBy { it.id },
+                    totalPages = result.totalPages,
+                    endReached = result.totalPages?.let { it <= 1 } ?: result.films.isEmpty(),
+                )
             } catch (e: CancellationException) {
+                catalog.value = previous ?: MainState.Loading
                 throw e
             } catch (e: Exception) {
                 val message = (e as? FilmRequestException)?.message ?: "Не удалось загрузить фильмы"
                 catalog.value = previous?.copy(refreshing = false, error = message) ?: MainState.Error(message)
+            }
+        }
+    }
+
+    fun loadNextPage() {
+        val previous = catalog.value as? MainState.Data ?: return
+        if (loadJob?.isActive == true || previous.refreshing || previous.loadingNextPage || previous.endReached) return
+
+        val page = previous.page + 1
+        catalog.value = previous.copy(loadingNextPage = true, nextPageError = null)
+        loadJob = viewModelScope.launch {
+            try {
+                val result = getFilmsUseCase(page)
+                val totalPages = result.totalPages ?: previous.totalPages
+                catalog.value = previous.copy(
+                    films = (previous.films + result.films).distinctBy { it.id },
+                    page = page,
+                    totalPages = totalPages,
+                    loadingNextPage = false,
+                    endReached = totalPages?.let { page >= it } ?: result.films.isEmpty(),
+                    nextPageError = null,
+                )
+            } catch (e: CancellationException) {
+                catalog.value = previous
+                throw e
+            } catch (e: Exception) {
+                val message = (e as? FilmRequestException)?.message ?: "Не удалось загрузить фильмы"
+                catalog.value = previous.copy(loadingNextPage = false, nextPageError = message)
             }
         }
     }

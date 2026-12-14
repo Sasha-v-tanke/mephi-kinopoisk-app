@@ -12,7 +12,7 @@ import kotlinx.coroutines.IO
 
 @Database(
     entities = [FilmEntity::class, CatalogPageEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
@@ -29,7 +29,7 @@ internal expect object FilmDatabaseConstructor : RoomDatabaseConstructor<FilmDat
 }
 
 internal fun RoomDatabase.Builder<FilmDatabase>.buildFilmDatabase(): FilmDatabase =
-    addMigrations(FilmMigration2To3)
+    addMigrations(FilmMigration2To3, FilmMigration3To4)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
