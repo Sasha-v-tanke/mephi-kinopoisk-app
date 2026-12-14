@@ -16,12 +16,12 @@ class CachedFilmRepositoryTest {
         val cache = Cache()
         val remote = Remote()
         val repository = CachedFilmRepository(remote, cache)
-        assertEquals(listOf(film), repository.getFilms(1))
+        assertEquals(FilmPage(listOf(film), 2), repository.getFilms(1))
         assertEquals(film, repository.getFilm("1"))
 
         remote.failure = FilmRequestException("Offline")
         val restarted = CachedFilmRepository(remote, cache)
-        assertEquals(listOf(film), restarted.getFilms(1))
+        assertEquals(FilmPage(listOf(film), 2), restarted.getFilms(1))
         assertEquals(film, restarted.getFilm("1"))
         assertFailsWith<FilmRequestException> { restarted.getFilms(2) }
     }
@@ -31,9 +31,9 @@ class CachedFilmRepositoryTest {
         val cache = Cache()
         val remote = Remote()
         val repository = CachedFilmRepository(remote, cache)
-        assertEquals(emptyList(), repository.getFilms(2))
+        assertEquals(FilmPage(emptyList(), 2), repository.getFilms(2))
         remote.failure = FilmRequestException("Offline")
-        assertEquals(emptyList(), repository.getFilms(2))
+        assertEquals(FilmPage(emptyList(), 2), repository.getFilms(2))
         assertFailsWith<FilmRequestException> { repository.getFilms(3) }
         remote.failure = CancellationException()
         assertFailsWith<CancellationException> { repository.getFilms(2) }
@@ -53,9 +53,9 @@ class CachedFilmRepositoryTest {
         var failure: Exception? = null
         var detail: Film? = film
 
-        override suspend fun getFilms(page: Int): List<Film> {
+        override suspend fun getFilms(page: Int): FilmPage {
             failure?.let { throw it }
-            return if (page == 1) listOf(film) else emptyList()
+            return FilmPage(if (page == 1) listOf(film) else emptyList(), 2)
         }
 
         override suspend fun getFilm(id: String): Film? {
@@ -65,12 +65,12 @@ class CachedFilmRepositoryTest {
     }
 
     private class Cache : FilmCache {
-        private val pages = mutableMapOf<Int, List<Film>>()
+        private val pages = mutableMapOf<Int, FilmPage>()
         private val films = mutableMapOf<String, Film>()
 
-        override suspend fun getPage(page: Int): List<Film>? = pages[page]
+        override suspend fun getPage(page: Int): FilmPage? = pages[page]
 
-        override suspend fun savePage(page: Int, films: List<Film>) {
+        override suspend fun savePage(page: Int, films: FilmPage) {
             pages[page] = films
         }
 

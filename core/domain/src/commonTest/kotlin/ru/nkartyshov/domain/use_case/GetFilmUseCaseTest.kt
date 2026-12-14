@@ -2,6 +2,7 @@ package ru.nkartyshov.domain.use_case
 
 import kotlinx.coroutines.test.runTest
 import ru.nkartyshov.domain.Film
+import ru.nkartyshov.domain.FilmPage
 import ru.nkartyshov.domain.FilmRepository
 import ru.nkartyshov.domain.FilmRequestException
 import kotlin.test.Test
@@ -37,7 +38,7 @@ class GetFilmUseCaseTest {
 
     private fun repository(get: suspend (String) -> Film?): FilmRepository =
         object : FilmRepository {
-            override suspend fun getFilms(page: Int): List<Film> = emptyList()
+            override suspend fun getFilms(page: Int): FilmPage = FilmPage(emptyList(), 0)
 
             override suspend fun getFilm(id: String): Film? = get(id)
         }

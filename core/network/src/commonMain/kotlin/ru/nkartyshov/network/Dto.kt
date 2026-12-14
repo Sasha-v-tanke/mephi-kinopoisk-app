@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class FilmSearchResponseDto(
     val total: Int,
+    val totalPages: Int,
     val items: List<FilmDto> = emptyList(),
 )
 

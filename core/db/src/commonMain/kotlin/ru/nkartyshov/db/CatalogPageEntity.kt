@@ -7,4 +7,10 @@ import androidx.room.PrimaryKey
 internal data class CatalogPageEntity(
     @PrimaryKey val page: Int,
     val filmIds: List<String>,
+    val totalPages: Int?,
+)
+
+internal data class StoredCatalogPage(
+    val films: List<FilmEntity>,
+    val totalPages: Int?,
 )

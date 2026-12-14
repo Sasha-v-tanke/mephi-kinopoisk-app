@@ -37,9 +37,16 @@ class FilmMigrationSqlTest {
                 assertEquals(false, it.step())
             }
             connection.execSQL("INSERT INTO catalog_pages (page, filmIds) VALUES (1, '[\"2\",\"1\"]')")
-            connection.prepare("SELECT filmIds FROM catalog_pages WHERE page = 1").use {
+            FilmMigration3To4.migrate(connection)
+            connection.prepare("SELECT filmIds, totalPages FROM catalog_pages WHERE page = 1").use {
                 assertTrue(it.step())
                 assertEquals("[\"2\",\"1\"]", it.getText(0))
+                assertTrue(it.isNull(1))
+            }
+            connection.prepare("SELECT description, favorite FROM films WHERE id = '1'").use {
+                assertTrue(it.step())
+                assertEquals("Details", it.getText(0))
+                assertEquals(1L, it.getLong(1))
             }
         }
     }

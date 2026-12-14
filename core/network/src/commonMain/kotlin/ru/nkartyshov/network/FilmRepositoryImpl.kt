@@ -7,6 +7,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import ru.nkartyshov.domain.Film
+import ru.nkartyshov.domain.FilmPage
 import ru.nkartyshov.domain.FilmRemoteDataSource
 import ru.nkartyshov.domain.FilmRequestException
 
@@ -14,10 +15,13 @@ internal class FilmRepositoryImpl(
     private val kinopoiskApi: KinopoiskApi
 ) : FilmRemoteDataSource {
 
-    override suspend fun getFilms(page: Int): List<Film> = request {
+    override suspend fun getFilms(page: Int): FilmPage = request {
         if (page <= 0) throw FilmRequestException("Некорректный номер страницы")
 
-        kinopoiskApi.getFilms(page).items.map { it.toFilm() }
+        val response = kinopoiskApi.getFilms(page)
+        if (response.totalPages < 0) throw FilmRequestException("Некорректное количество страниц")
+
+        FilmPage(response.items.map { it.toFilm() }, response.totalPages)
     }
 
     override suspend fun getFilm(id: String): Film? = request {

@@ -20,6 +20,18 @@ import kotlin.test.assertNull
 class FilmRepositoryTest {
 
     @Test
+    fun returnsPageWithTotalPages() = runTest {
+        val client = client(HttpStatusCode.OK, """{"total":21,"totalPages":2,"items":[{"kinopoiskId":123}]}""")
+        try {
+            val page = FilmRepositoryImpl(KinopoiskApiImpl(client)).getFilms(2)
+            assertEquals(2, page.totalPages)
+            assertEquals(listOf("123"), page.films.map { it.id })
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
     fun returnsDomainFilm() = runTest {
         val client = client(HttpStatusCode.OK, """{"kinopoiskId":123,"description":"Description"}""")
         try {

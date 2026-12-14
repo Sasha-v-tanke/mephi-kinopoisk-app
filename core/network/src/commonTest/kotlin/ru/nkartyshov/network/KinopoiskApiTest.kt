@@ -45,7 +45,7 @@ class KinopoiskApiTest {
             assertEquals("2", request.url.parameters["page"])
             assertNull(request.headers["page"])
             respond(
-                content = """{"total":1,"items":[{"kinopoiskId":123}]}""",
+                content = """{"total":21,"totalPages":2,"items":[{"kinopoiskId":123}]}""",
                 headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
             )
         }
@@ -54,6 +54,7 @@ class KinopoiskApiTest {
         try {
             val response = KinopoiskApiImpl(client).getFilms(2)
             assertEquals(123, response.items.single().kinopoiskId)
+            assertEquals(2, response.totalPages)
         } finally {
             client.close()
         }
