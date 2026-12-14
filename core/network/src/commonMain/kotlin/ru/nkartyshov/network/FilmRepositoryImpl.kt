@@ -10,23 +10,24 @@ import ru.nkartyshov.domain.Film
 import ru.nkartyshov.domain.FilmPage
 import ru.nkartyshov.domain.FilmRemoteDataSource
 import ru.nkartyshov.domain.FilmRequestException
+import ru.nkartyshov.domain.FilmRequestFailure
 
 internal class FilmRepositoryImpl(
     private val kinopoiskApi: KinopoiskApi
 ) : FilmRemoteDataSource {
 
     override suspend fun getFilms(page: Int): FilmPage = request {
-        if (page <= 0) throw FilmRequestException("Некорректный номер страницы")
+        if (page <= 0) throw FilmRequestException("Некорректный номер страницы", failure = FilmRequestFailure.INVALID_PAGE)
 
         val response = kinopoiskApi.getFilms(page)
-        if (response.totalPages < 0) throw FilmRequestException("Некорректное количество страниц")
+        if (response.totalPages < 0) throw FilmRequestException("Некорректное количество страниц", failure = FilmRequestFailure.INVALID_PAGE_COUNT)
 
         FilmPage(response.items.map { it.toFilm() }, response.totalPages)
     }
 
     override suspend fun getFilm(id: String): Film? = request {
         val filmId = id.toIntOrNull()?.takeIf { it > 0 }
-            ?: throw FilmRequestException("Некорректный идентификатор фильма")
+            ?: throw FilmRequestException("Некорректный идентификатор фильма", failure = FilmRequestFailure.INVALID_FILM_ID)
 
         val response = try {
             kinopoiskApi.getFilm(filmId)
@@ -36,7 +37,7 @@ internal class FilmRepositoryImpl(
         }
 
         if (response.kinopoiskId != filmId) {
-            throw FilmRequestException("Получен другой фильм")
+            throw FilmRequestException("Получен другой фильм", failure = FilmRequestFailure.WRONG_FILM)
         }
 
         response.toFilm()
@@ -50,18 +51,18 @@ internal class FilmRepositoryImpl(
         } catch (e: FilmRequestException) {
             throw e
         } catch (e: ResponseException) {
-            val message = when (e.response.status.value) {
-                401, 403 -> "Ошибка авторизации Kinopoisk API"
-                429 -> "Превышен лимит запросов"
-                in 500..599 -> "Ошибка сервера Kinopoisk"
-                else -> "Не удалось получить данные"
+            val (message, failure) = when (e.response.status.value) {
+                401, 403 -> "Ошибка авторизации Kinopoisk API" to FilmRequestFailure.AUTHORIZATION
+                429 -> "Превышен лимит запросов" to FilmRequestFailure.RATE_LIMIT
+                in 500..599 -> "Ошибка сервера Kinopoisk" to FilmRequestFailure.SERVER
+                else -> "Не удалось получить данные" to FilmRequestFailure.RESPONSE
             }
-            throw FilmRequestException(message, e)
+            throw FilmRequestException(message, e, failure)
         } catch (e: HttpRequestTimeoutException) {
-            throw FilmRequestException("Истекло время ожидания ответа", e)
+            throw FilmRequestException("Истекло время ожидания ответа", e, FilmRequestFailure.TIMEOUT)
         } catch (e: SerializationException) {
-            throw FilmRequestException("Не удалось прочитать ответ сервера", e)
+            throw FilmRequestException("Не удалось прочитать ответ сервера", e, FilmRequestFailure.SERIALIZATION)
         } catch (e: Exception) {
-            throw FilmRequestException("Не удалось получить данные из Kinopoisk", e)
+            throw FilmRequestException("Не удалось получить данные из Kinopoisk", e, FilmRequestFailure.NETWORK)
         }
 }

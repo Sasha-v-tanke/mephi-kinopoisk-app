@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorites">Избранное</string>
+    <string name="back">Назад</string>
+    <string name="favorites_screen">Экран избранного</string>
+</resources>

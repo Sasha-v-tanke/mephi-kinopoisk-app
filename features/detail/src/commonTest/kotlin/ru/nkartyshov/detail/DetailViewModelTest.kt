@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.nkartyshov.domain.Film
 import ru.nkartyshov.domain.FilmRequestException
+import ru.nkartyshov.domain.FilmRequestFailure
 import ru.nkartyshov.domain.use_case.GetFilmUseCase
 import ru.nkartyshov.domain.use_case.GetFavoritesUseCase
 import ru.nkartyshov.domain.use_case.SetFavoriteUseCase
@@ -46,10 +47,10 @@ class DetailViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val notFound = viewModel(useCase { null })
-            val error = viewModel(useCase { throw FilmRequestException("Ошибка сервера") })
+            val error = viewModel(useCase { throw FilmRequestException("Ошибка сервера", failure = FilmRequestFailure.SERVER) })
             runCurrent()
             assertEquals(DetailState.NotFound, notFound.state.value)
-            assertEquals(DetailState.Error("Ошибка сервера"), error.state.value)
+            assertEquals(DetailState.Error(DetailError.Request(FilmRequestFailure.SERVER)), error.state.value)
         } finally {
             Dispatchers.resetMain()
         }

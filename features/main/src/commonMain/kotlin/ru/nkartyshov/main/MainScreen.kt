@@ -28,38 +28,66 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import ru.nkartyshov.domain.Film
+import ru.nkartyshov.domain.FilmRequestFailure
+import ru.nkartyshov.main.resources.Res
+import ru.nkartyshov.main.resources.authorization_error
+import ru.nkartyshov.main.resources.favorites
+import ru.nkartyshov.main.resources.favorites_read_error
+import ru.nkartyshov.main.resources.invalid_film_id
+import ru.nkartyshov.main.resources.invalid_page
+import ru.nkartyshov.main.resources.invalid_page_count
+import ru.nkartyshov.main.resources.is_favorite
+import ru.nkartyshov.main.resources.load_error
+import ru.nkartyshov.main.resources.main_title
+import ru.nkartyshov.main.resources.missing_api_key
+import ru.nkartyshov.main.resources.network_error
+import ru.nkartyshov.main.resources.profile
+import ru.nkartyshov.main.resources.rate_limit
+import ru.nkartyshov.main.resources.refresh
+import ru.nkartyshov.main.resources.refreshing
+import ru.nkartyshov.main.resources.response_error
+import ru.nkartyshov.main.resources.retry
+import ru.nkartyshov.main.resources.serialization_error
+import ru.nkartyshov.main.resources.server_error
+import ru.nkartyshov.main.resources.timeout
+import ru.nkartyshov.main.resources.wrong_film
 
 @Composable
 fun MainScreen(
     viewModel: MainViewModel = koinViewModel(),
     onOpenFilm: (String) -> Unit = {},
     onOpenFavorites: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Column {
         TopAppBar(
-            title = { Text(text = "Kinopoisk " + getPlatformName()) },
+            title = { Text(text = stringResource(Res.string.main_title, getPlatformName())) },
             actions = {
                 TextButton(onClick = onOpenFavorites) {
-                    Text(text = "Избранное")
+                    Text(text = stringResource(Res.string.favorites))
+                }
+                TextButton(onClick = onOpenProfile) {
+                    Text(text = stringResource(Res.string.profile))
                 }
                 val data = state as? MainState.Data
                 TextButton(
                     onClick = viewModel::refresh,
                     enabled = state != MainState.Loading && data?.refreshing != true && data?.loadingNextPage != true,
                 ) {
-                    Text(text = "Обновить")
+                    Text(text = stringResource(Res.string.refresh))
                 }
             },
         )
 
         when (val actual = state) {
             is MainState.Data -> {
-                if (actual.refreshing) Text(text = "Обновление…")
-                actual.error?.let { Text(text = it) }
+                if (actual.refreshing) Text(text = stringResource(Res.string.refreshing))
+                actual.error?.let { Text(text = it.localizedMessage()) }
                 MainContent(
                     state = actual,
                     onOpenFilm = onOpenFilm,
@@ -68,7 +96,7 @@ fun MainScreen(
             }
             is MainState.Error -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = actual.message)
+                    Text(text = actual.reason.localizedMessage())
                 }
             }
             MainState.Loading -> {
@@ -120,7 +148,7 @@ private fun MainContent(
                 )
 
                 Text(text = film.name)
-                if (film.id in state.favoriteIds) Text(text = "В избранном")
+                if (film.id in state.favoriteIds) Text(text = stringResource(Res.string.is_favorite))
             }
         }
         if (state.loadingNextPage) {
@@ -132,9 +160,9 @@ private fun MainContent(
         } else if (state.nextPageError != null && !state.refreshing) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = state.nextPageError)
+                    Text(text = state.nextPageError.localizedMessage())
                     TextButton(onClick = onLoadNextPage) {
-                        Text(text = "Повторить")
+                        Text(text = stringResource(Res.string.retry))
                     }
                 }
             }
@@ -155,3 +183,25 @@ private fun MainScreenPreview() {
         )
     }
 }
+
+@Composable
+private fun MainError.localizedMessage(): String = stringResource(
+    when (this) {
+        MainError.FavoritesRead -> Res.string.favorites_read_error
+        is MainError.Request -> when (failure) {
+            FilmRequestFailure.INVALID_PAGE -> Res.string.invalid_page
+            FilmRequestFailure.INVALID_PAGE_COUNT -> Res.string.invalid_page_count
+            FilmRequestFailure.INVALID_FILM_ID -> Res.string.invalid_film_id
+            FilmRequestFailure.WRONG_FILM -> Res.string.wrong_film
+            FilmRequestFailure.MISSING_API_KEY -> Res.string.missing_api_key
+            FilmRequestFailure.AUTHORIZATION -> Res.string.authorization_error
+            FilmRequestFailure.RATE_LIMIT -> Res.string.rate_limit
+            FilmRequestFailure.SERVER -> Res.string.server_error
+            FilmRequestFailure.RESPONSE -> Res.string.response_error
+            FilmRequestFailure.TIMEOUT -> Res.string.timeout
+            FilmRequestFailure.SERIALIZATION -> Res.string.serialization_error
+            FilmRequestFailure.NETWORK -> Res.string.network_error
+            FilmRequestFailure.UNKNOWN -> Res.string.load_error
+        }
+    },
+)

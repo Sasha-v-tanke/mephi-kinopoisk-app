@@ -54,6 +54,7 @@ kotlin {
             implementation(project(":features:main"))
             implementation(project(":features:detail"))
             implementation(project(":features:favorites"))
+            implementation(project(":features:profile"))
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

@@ -13,9 +13,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.nkartyshov.domain.Film
 import ru.nkartyshov.domain.FilmRequestException
+import ru.nkartyshov.domain.FilmRequestFailure
 import ru.nkartyshov.domain.use_case.GetFavoritesUseCase
 import ru.nkartyshov.domain.use_case.GetFilmUseCase
 import ru.nkartyshov.domain.use_case.SetFavoriteUseCase
+
+sealed interface DetailError {
+    data class Request(val failure: FilmRequestFailure) : DetailError
+    data object FavoritesRead : DetailError
+    data object FavoritesUpdate : DetailError
+}
 
 sealed interface DetailState {
 
@@ -25,12 +32,12 @@ sealed interface DetailState {
         val film: Film,
         val favorite: Boolean = false,
         val favoriteUpdating: Boolean = false,
-        val favoriteError: String? = null,
+        val favoriteError: DetailError? = null,
     ) : DetailState
 
     data object NotFound : DetailState
 
-    data class Error(val message: String) : DetailState
+    data class Error(val reason: DetailError) : DetailState
 }
 
 class DetailVewModel(
@@ -49,12 +56,12 @@ class DetailVewModel(
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val updating = MutableStateFlow(false)
-    private val favoriteError = MutableStateFlow<String?>(null)
+    private val favoriteError = MutableStateFlow<DetailError?>(null)
 
     val state: StateFlow<DetailState> = combine(filmState, favorites, updating, favoriteError, favoritesFailed) {
             current, films, pending, error, failed ->
         if (failed) {
-            DetailState.Error("Не удалось прочитать избранное")
+            DetailState.Error(DetailError.FavoritesRead)
         } else if (current is DetailState.Data) {
             if (films == null) DetailState.Loading else current.copy(
                 favorite = films.any { it.id == id },
@@ -74,9 +81,9 @@ class DetailVewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: FilmRequestException) {
-                filmState.value = DetailState.Error(e.message ?: "Не удалось загрузить фильм")
+                filmState.value = DetailState.Error(DetailError.Request(e.failure))
             } catch (e: Exception) {
-                filmState.value = DetailState.Error("Не удалось загрузить фильм")
+                filmState.value = DetailState.Error(DetailError.Request(FilmRequestFailure.UNKNOWN))
             }
         }
     }
@@ -99,7 +106,7 @@ class DetailVewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                favoriteError.value = "Не удалось изменить избранное"
+                favoriteError.value = DetailError.FavoritesUpdate
             } finally {
                 updating.value = false
             }

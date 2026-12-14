@@ -10,6 +10,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import ru.nkartyshov.domain.FilmRequestException
+import ru.nkartyshov.domain.FilmRequestFailure
 import ru.nkartyshov.network.di.configureKinopoisk
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,18 +56,19 @@ class FilmRepositoryTest {
 
     @Test
     fun reportsHttpErrors() = runTest {
-        val statuses = listOf(
-            HttpStatusCode.Unauthorized,
-            HttpStatusCode.Forbidden,
-            HttpStatusCode.TooManyRequests,
-            HttpStatusCode.InternalServerError,
+        val statuses = mapOf(
+            HttpStatusCode.Unauthorized to FilmRequestFailure.AUTHORIZATION,
+            HttpStatusCode.Forbidden to FilmRequestFailure.AUTHORIZATION,
+            HttpStatusCode.TooManyRequests to FilmRequestFailure.RATE_LIMIT,
+            HttpStatusCode.InternalServerError to FilmRequestFailure.SERVER,
         )
-        for (status in statuses) {
+        for ((status, failure) in statuses) {
             val client = client(status)
             try {
-                assertFailsWith<FilmRequestException> {
+                val error = assertFailsWith<FilmRequestException> {
                     FilmRepositoryImpl(KinopoiskApiImpl(client)).getFilm("123")
                 }
+                assertEquals(failure, error.failure)
             } finally {
                 client.close()
             }
@@ -97,6 +99,7 @@ class FilmRepositoryTest {
                 FilmRepositoryImpl(KinopoiskApiImpl(client)).getFilm("123")
             }
             assertEquals("Не настроен ключ Kinopoisk API", error.message)
+            assertEquals(FilmRequestFailure.MISSING_API_KEY, error.failure)
             assertEquals(0, engine.requestHistory.size)
         } finally {
             client.close()

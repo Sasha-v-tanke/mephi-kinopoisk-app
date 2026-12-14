@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Назад</string>
+    <string name="film_title">Фильм %1$s</string>
+    <string name="add_favorite">В избранное</string>
+    <string name="remove_favorite">Удалить из избранного</string>
+    <string name="no_description">Описание отсутствует</string>
+    <string name="film_not_found">Фильм не найден</string>
+    <string name="load_error">Не удалось загрузить фильм</string>
+    <string name="favorites_read_error">Не удалось прочитать избранное</string>
+    <string name="favorites_update_error">Не удалось изменить избранное</string>
+    <string name="invalid_page">Некорректный номер страницы</string>
+    <string name="invalid_page_count">Некорректное количество страниц</string>
+    <string name="invalid_film_id">Некорректный идентификатор фильма</string>
+    <string name="wrong_film">Получен другой фильм</string>
+    <string name="missing_api_key">Не настроен ключ Kinopoisk API</string>
+    <string name="authorization_error">Ошибка авторизации Kinopoisk API</string>
+    <string name="rate_limit">Превышен лимит запросов</string>
+    <string name="server_error">Ошибка сервера Kinopoisk</string>
+    <string name="response_error">Не удалось получить данные</string>
+    <string name="timeout">Истекло время ожидания ответа</string>
+    <string name="serialization_error">Не удалось прочитать ответ сервера</string>
+    <string name="network_error">Не удалось получить данные из Kinopoisk</string>
+</resources>
