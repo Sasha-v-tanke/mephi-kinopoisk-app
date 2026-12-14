@@ -20,6 +20,7 @@ import ru.nkartyshov.detail.DetailVewModel
 import ru.nkartyshov.db.di.FILM_DATABASE_PATH_PROPERTY
 import ru.nkartyshov.domain.FavoritesRepository
 import ru.nkartyshov.domain.Film
+import ru.nkartyshov.domain.FilmPage
 import ru.nkartyshov.domain.FilmRepository
 import ru.nkartyshov.domain.use_case.GetFavoritesUseCase
 import ru.nkartyshov.domain.use_case.SetFavoriteUseCase
@@ -95,7 +96,7 @@ class KoinGraphTest {
             }
             single<FilmRepository> {
                 object : FilmRepository {
-                    override suspend fun getFilms(page: Int): List<Film> = listOf(film)
+                    override suspend fun getFilms(page: Int): FilmPage = FilmPage(listOf(film), 1)
 
                     override suspend fun getFilm(id: String): Film? = film.takeIf { it.id == id }
                 }
@@ -113,7 +114,7 @@ class KoinGraphTest {
             assertEquals(FavoritesState.Empty, favorites.state.value)
 
             runCurrent()
-            assertEquals(MainState.Data(listOf(film)), main.state.value)
+            assertEquals(MainState.Data(listOf(film), totalPages = 1, endReached = true), main.state.value)
             assertEquals(DetailState.Data(film), detail.state.value)
         } finally {
             application.close()

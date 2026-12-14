@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import ru.nkartyshov.domain.Film
+import ru.nkartyshov.domain.FilmPage
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,13 +31,13 @@ class FilmCacheTest {
                 val cache = FilmCacheImpl(dao)
                 val favorites = FavoritesRepositoryImpl(dao)
                 assertNull(cache.getPage(1))
-                cache.savePage(1, listOf(first, second))
+                cache.savePage(1, FilmPage(listOf(first, second), 2))
                 favorites.setFavorite(first, true)
-                cache.savePage(1, listOf(second, updated))
-                assertEquals(listOf(second, stored), cache.getPage(1))
+                cache.savePage(1, FilmPage(listOf(second, updated), 3))
+                assertEquals(FilmPage(listOf(second, stored), 3), cache.getPage(1))
                 assertEquals(listOf(stored), withTimeout(10_000) { favorites.observeFavorites().first() })
-                cache.savePage(2, emptyList())
-                assertEquals(emptyList(), cache.getPage(2))
+                cache.savePage(2, FilmPage(emptyList(), 2))
+                assertEquals(FilmPage(emptyList(), 2), cache.getPage(2))
             } finally {
                 database.close()
             }
@@ -46,14 +47,14 @@ class FilmCacheTest {
                 val dao = reopened.filmDao()
                 val cache = FilmCacheImpl(dao)
                 val favorites = FavoritesRepositoryImpl(dao)
-                assertEquals(listOf(second, stored), cache.getPage(1))
+                assertEquals(FilmPage(listOf(second, stored), 3), cache.getPage(1))
                 assertEquals(stored, cache.getFilm(first.id))
-                assertEquals(emptyList(), cache.getPage(2))
+                assertEquals(FilmPage(emptyList(), 2), cache.getPage(2))
                 assertNull(cache.getPage(3))
                 assertEquals(listOf(stored), withTimeout(10_000) { favorites.observeFavorites().first() })
                 favorites.setFavorite(first, false)
                 assertEquals(emptyList(), withTimeout(10_000) { favorites.observeFavorites().first() })
-                assertEquals(listOf(second, stored), cache.getPage(1))
+                assertEquals(FilmPage(listOf(second, stored), 3), cache.getPage(1))
                 favorites.setFavorite(first, true)
                 assertEquals(listOf(stored), withTimeout(10_000) { favorites.observeFavorites().first() })
             } finally {
@@ -90,8 +91,8 @@ class FilmCacheTest {
                 val film = Film("1", "Favorite", emptyList(), emptyList())
                 assertEquals(listOf(film), withTimeout(10_000) { favorites.observeFavorites().first() })
                 assertNull(cache.getPage(1))
-                cache.savePage(1, listOf(film))
-                assertEquals(listOf(film), cache.getPage(1))
+                cache.savePage(1, FilmPage(listOf(film), 1))
+                assertEquals(FilmPage(listOf(film), 1), cache.getPage(1))
                 assertEquals(listOf(film), withTimeout(10_000) { favorites.observeFavorites().first() })
             } finally {
                 database.close()
