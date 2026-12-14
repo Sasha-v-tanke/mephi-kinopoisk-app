@@ -1,11 +1,12 @@
 package ru.nkartyshov.domain
 
 data class Film(
-    val id: Int,
+    val id: String,
     val name: String,
-    val year: Int?,
-    val ratingKinopoisk: Double?,
-    val posterUrl: String?,
     val genres: List<String>,
-    val countries: List<String>
+    val countries: List<String>,
+    val year: Int? = null,
+    val ratingKinopoisk: Double? = null,
+    val posterUrl: String? = null,
+    val description: String? = null,
 )
