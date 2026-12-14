@@ -12,7 +12,7 @@ import org.koin.core.module.dsl.onClose
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
-import ru.nkartyshov.domain.FilmRepository
+import ru.nkartyshov.domain.FilmRemoteDataSource
 import ru.nkartyshov.domain.FilmRequestException
 import ru.nkartyshov.network.FilmRepositoryImpl
 import ru.nkartyshov.network.KinopoiskApi
@@ -31,7 +31,7 @@ val networkModule = module {
     }
 
     singleOf(::KinopoiskApiImpl).bind<KinopoiskApi>()
-    singleOf(::FilmRepositoryImpl).bind<FilmRepository>()
+    singleOf(::FilmRepositoryImpl).bind<FilmRemoteDataSource>()
 }
 
 internal fun HttpClientConfig<*>.configureKinopoisk(apiKey: String) {

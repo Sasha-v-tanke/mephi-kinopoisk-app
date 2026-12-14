@@ -7,12 +7,12 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import ru.nkartyshov.domain.Film
-import ru.nkartyshov.domain.FilmRepository
+import ru.nkartyshov.domain.FilmRemoteDataSource
 import ru.nkartyshov.domain.FilmRequestException
 
 internal class FilmRepositoryImpl(
     private val kinopoiskApi: KinopoiskApi
-) : FilmRepository {
+) : FilmRemoteDataSource {
 
     override suspend fun getFilms(page: Int): List<Film> = request {
         if (page <= 0) throw FilmRequestException("Некорректный номер страницы")

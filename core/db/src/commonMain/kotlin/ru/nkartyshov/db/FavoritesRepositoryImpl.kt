@@ -11,11 +11,7 @@ internal class FavoritesRepositoryImpl(
 ) : FavoritesRepository {
 
     override suspend fun setFavorite(film: Film, favorite: Boolean) {
-        if (favorite) {
-            filmDao.upsert(film.toEntity(favorite = true))
-        } else {
-            filmDao.setFavorite(film.id, favorite = false)
-        }
+        filmDao.saveFavorite(film.toEntity(favorite), favorite)
     }
 
     override fun observeFavorites(): Flow<List<Film>> =

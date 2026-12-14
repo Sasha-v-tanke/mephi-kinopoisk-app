@@ -81,7 +81,7 @@ class FilmMigrationTest {
             BundledSQLiteDriver().open(path).use { connection ->
                 connection.prepare("PRAGMA user_version").use { statement ->
                     check(statement.step())
-                    assertEquals(2L, statement.getLong(0))
+                    assertEquals(3L, statement.getLong(0))
                 }
             }
         } finally {

@@ -3,41 +3,68 @@ package ru.nkartyshov.main
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.nkartyshov.domain.Film
 import ru.nkartyshov.domain.FilmRequestException
+import ru.nkartyshov.domain.use_case.GetFavoritesUseCase
 import ru.nkartyshov.domain.use_case.GetFilmsUseCase
 
 sealed interface MainState {
 
     data object Loading : MainState
 
-    data class Data(val films: List<Film>) : MainState
+    data class Data(
+        val films: List<Film>,
+        val favoriteIds: Set<String> = emptySet(),
+        val refreshing: Boolean = false,
+        val error: String? = null,
+    ) : MainState
 
     data class Error(val message: String) : MainState
 }
 
 class MainViewModel(
-    private val getFilmsUseCase: GetFilmsUseCase
+    private val getFilmsUseCase: GetFilmsUseCase,
+    getFavoritesUseCase: GetFavoritesUseCase,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow<MainState>(MainState.Loading)
+    private val catalog = MutableStateFlow<MainState>(MainState.Loading)
+    private var loadJob: Job? = null
 
-    val state: StateFlow<MainState> = _state.asStateFlow()
+    val state: StateFlow<MainState> = combine(catalog, getFavoritesUseCase()) { current, favorites ->
+        if (current is MainState.Data) {
+            current.copy(favoriteIds = favorites.map { it.id }.toSet())
+        } else {
+            current
+        }
+    }.catch {
+        emit(MainState.Error("Не удалось прочитать избранное"))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, MainState.Loading)
 
     init {
-        viewModelScope.launch {
+        refresh()
+    }
+
+    fun refresh() {
+        if (loadJob?.isActive == true) return
+
+        val previous = catalog.value as? MainState.Data
+        catalog.value = previous?.copy(refreshing = true, error = null) ?: MainState.Loading
+        loadJob = viewModelScope.launch {
             try {
-                _state.value = MainState.Data(getFilmsUseCase(1))
+                catalog.value = MainState.Data(getFilmsUseCase(1))
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: FilmRequestException) {
-                _state.value = MainState.Error(e.message ?: "Не удалось загрузить фильмы")
             } catch (e: Exception) {
-                _state.value = MainState.Error("Не удалось загрузить фильмы")
+                val message = (e as? FilmRequestException)?.message ?: "Не удалось загрузить фильмы"
+                catalog.value = previous?.copy(refreshing = false, error = message) ?: MainState.Error(message)
             }
         }
     }

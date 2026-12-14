@@ -46,6 +46,10 @@ fun DetailScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(16.dp),
                 ) {
+                    TextButton(onClick = viewModel::toggleFavorite, enabled = !actual.favoriteUpdating) {
+                        Text(text = if (actual.favorite) "Удалить из избранного" else "В избранное")
+                    }
+                    actual.favoriteError?.let { Text(text = it) }
                     Text(text = actual.film.description ?: "Описание отсутствует")
                 }
             }
