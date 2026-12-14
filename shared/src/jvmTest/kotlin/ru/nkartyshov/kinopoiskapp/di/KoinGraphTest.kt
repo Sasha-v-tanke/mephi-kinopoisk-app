@@ -4,6 +4,7 @@ import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -46,13 +47,18 @@ class KoinGraphTest {
     }
 
     @Test
-    fun resolvesNetworkRepository() {
-        val application = koinApplication { modules(sharedModule) }
+    fun resolvesCachedRepository() {
+        val directory = Files.createTempDirectory("kinopoisk-catalog-koin").toFile()
+        val application = koinApplication {
+            properties(mapOf(FILM_DATABASE_PATH_PROPERTY to directory.resolve("films.db").absolutePath))
+            modules(sharedModule)
+        }
         try {
             val repository = application.koin.get<FilmRepository>()
             assertSame(repository, application.koin.get<FilmRepository>())
         } finally {
             application.close()
+            directory.deleteRecursively()
         }
     }
 
@@ -81,6 +87,12 @@ class KoinGraphTest {
 
         val film = Film("123", "Film", emptyList(), emptyList(), description = "Description")
         val testModule = module {
+            single<FavoritesRepository> {
+                object : FavoritesRepository {
+                    override suspend fun setFavorite(film: Film, favorite: Boolean) = Unit
+                    override fun observeFavorites() = flowOf(emptyList<Film>())
+                }
+            }
             single<FilmRepository> {
                 object : FilmRepository {
                     override suspend fun getFilms(page: Int): List<Film> = listOf(film)

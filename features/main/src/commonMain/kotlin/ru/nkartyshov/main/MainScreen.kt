@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,10 +34,21 @@ fun MainScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Column {
-        TopAppBar(title = { Text(text = "Kinopoisk " + getPlatformName()) })
+        TopAppBar(
+            title = { Text(text = "Kinopoisk " + getPlatformName()) },
+            actions = {
+                TextButton(onClick = viewModel::refresh, enabled = (state as? MainState.Data)?.refreshing != true) {
+                    Text(text = "Обновить")
+                }
+            },
+        )
 
         when (val actual = state) {
-            is MainState.Data -> MainContent(actual.films, onOpenFilm)
+            is MainState.Data -> {
+                if (actual.refreshing) Text(text = "Обновление…")
+                actual.error?.let { Text(text = it) }
+                MainContent(actual.films, onOpenFilm, actual.favoriteIds)
+            }
             is MainState.Error -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = actual.message)
@@ -52,7 +64,11 @@ fun MainScreen(
 }
 
 @Composable
-private fun MainContent(films: List<Film>, onOpenFilm: (String) -> Unit) {
+private fun MainContent(
+    films: List<Film>,
+    onOpenFilm: (String) -> Unit,
+    favoriteIds: Set<String> = emptySet(),
+) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(160.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -70,6 +86,7 @@ private fun MainContent(films: List<Film>, onOpenFilm: (String) -> Unit) {
                 )
 
                 Text(text = film.name)
+                if (film.id in favoriteIds) Text(text = "В избранном")
             }
         }
     }
