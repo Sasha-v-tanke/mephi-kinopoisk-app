@@ -18,6 +18,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.dsl.koinConfiguration
 import ru.nkartyshov.detail.DetailScreen
+import ru.nkartyshov.favorites.FavoritesScreen
 import ru.nkartyshov.kinopoiskapp.di.sharedModule
 import ru.nkartyshov.main.MainScreen
 import ru.nkartyshov.main.MainViewModel
@@ -39,11 +40,15 @@ internal fun App(apiKey: String, platformModule: Module?) {
         ) {
             val mainViewModel: MainViewModel = koinViewModel()
             var selectedFilmId by rememberSaveable { mutableStateOf<String?>(null) }
+            var favoritesOpened by rememberSaveable { mutableStateOf(false) }
 
             val id = selectedFilmId
-            if (id == null) {
+            if (favoritesOpened) {
+                FavoritesScreen(onBack = { favoritesOpened = false })
+            } else if (id == null) {
                 MainScreen(
                     onOpenFilm = { selectedFilmId = it },
+                    onOpenFavorites = { favoritesOpened = true },
                     viewModel = mainViewModel,
                 )
             } else {
