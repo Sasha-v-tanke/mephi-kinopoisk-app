@@ -16,6 +16,32 @@ import kotlin.test.assertEquals
 class FilmDatabaseTest {
 
     @Test
+    fun readsFavoritesInDatabasePages() = runBlocking {
+        val directory = Files.createTempDirectory("kinopoisk-favorites-pages").toFile()
+        val path = directory.resolve("films.db").absolutePath
+        try {
+            val database = Room.databaseBuilder<FilmDatabase>(name = path).buildFilmDatabase()
+            try {
+                val repository = FavoritesRepositoryImpl(database.filmDao())
+                val films = (1..45).map { index ->
+                    Film(index.toString(), "Film ${index.toString().padStart(2, '0')}", emptyList(), emptyList())
+                }
+                films.forEach { repository.setFavorite(it, true) }
+                assertEquals(films.take(20), repository.getFavoritesPage(0, 20))
+                assertEquals(films.drop(20).take(20), repository.getFavoritesPage(20, 20))
+                assertEquals(films.drop(40), repository.getFavoritesPage(40, 20))
+                repository.setFavorite(films[22], false)
+                assertEquals(films.filterNot { it.id == films[22].id }.drop(20).take(20),
+                    repository.getFavoritesPage(20, 20))
+            } finally {
+                database.close()
+            }
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun observesFavoritesAndPersistsAfterReopen() = runBlocking {
         val directory = Files.createTempDirectory("kinopoisk-db").toFile()
         val path = directory.resolve("films.db").absolutePath

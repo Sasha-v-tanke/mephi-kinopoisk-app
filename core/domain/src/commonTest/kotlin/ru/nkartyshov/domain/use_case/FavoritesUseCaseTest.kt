@@ -19,14 +19,19 @@ class FavoritesUseCaseTest {
             }
 
             override fun observeFavorites() = state
+
+            override suspend fun getFavoritesPage(offset: Int, limit: Int) =
+                state.value.drop(offset).take(limit)
         }
         val setFavorite = SetFavoriteUseCaseImpl(repository)
         val getFavorites = GetFavoritesUseCaseImpl(repository)
+        val getFavoritesPage = GetFavoritesPageUseCaseImpl(repository)
         val film = Film("42", "Film", emptyList(), emptyList())
 
         assertEquals(emptyList(), getFavorites().first())
         setFavorite(film, true)
         assertEquals(listOf(film), getFavorites().first())
+        assertEquals(listOf(film), getFavoritesPage(0, 1))
         setFavorite(film, false)
         assertEquals(emptyList(), getFavorites().first())
     }
