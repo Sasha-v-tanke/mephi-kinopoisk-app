@@ -1,6 +1,7 @@
 package ru.nkartyshov.db.di
 
 import org.koin.core.module.dsl.onClose
+import org.koin.core.module.dsl.withOptions
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -16,8 +17,8 @@ const val FILM_DATABASE_PATH_PROPERTY = "filmDatabasePath"
 val databaseModule = module {
     single {
         createDatabaseBuilder().buildFilmDatabase()
-    } onClose {
-        it?.close()
+    } withOptions {
+        onClose { it?.close() }
     }
 
     single<FilmDao> { get<FilmDatabase>().filmDao() }
