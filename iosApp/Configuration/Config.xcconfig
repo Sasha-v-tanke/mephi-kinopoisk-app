@@ -1,4 +1,5 @@
 TEAM_ID=
+KINOPOISK_API_KEY=
 
 PRODUCT_NAME=KinopoiskApp
 PRODUCT_BUNDLE_IDENTIFIER=ru.nkartyshov.kinopoiskapp.KinopoiskApp$(TEAM_ID)

@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            AndroidApp()
+            AndroidApp(BuildConfig.KINOPOISK_API_KEY)
         }
     }
 }
