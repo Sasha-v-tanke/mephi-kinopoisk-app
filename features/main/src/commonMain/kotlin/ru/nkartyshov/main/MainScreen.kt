@@ -1,10 +1,10 @@
 package ru.nkartyshov.main
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -64,25 +63,33 @@ fun MainScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    Column {
+    BoxWithConstraints {
+        val compact = maxWidth < 600.dp
+        Column {
         TopAppBar(
             title = { Text(text = stringResource(Res.string.main_title, getPlatformName())) },
             actions = {
-                TextButton(onClick = onOpenFavorites) {
-                    Text(text = stringResource(Res.string.favorites))
-                }
-                TextButton(onClick = onOpenProfile) {
-                    Text(text = stringResource(Res.string.profile))
-                }
-                val data = state as? MainState.Data
-                TextButton(
-                    onClick = viewModel::refresh,
-                    enabled = state != MainState.Loading && data?.refreshing != true && data?.loadingNextPage != true,
-                ) {
-                    Text(text = stringResource(Res.string.refresh))
-                }
+                if (!compact) MainActions(
+                    onOpenFavorites = onOpenFavorites,
+                    onOpenProfile = onOpenProfile,
+                    onRefresh = viewModel::refresh,
+                    refreshEnabled = state != MainState.Loading &&
+                        (state as? MainState.Data)?.let { !it.refreshing && !it.loadingNextPage } != false,
+                )
             },
         )
+
+        if (compact) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                MainActions(
+                    onOpenFavorites = onOpenFavorites,
+                    onOpenProfile = onOpenProfile,
+                    onRefresh = viewModel::refresh,
+                    refreshEnabled = state != MainState.Loading &&
+                        (state as? MainState.Data)?.let { !it.refreshing && !it.loadingNextPage } != false,
+                )
+            }
+        }
 
         when (val actual = state) {
             is MainState.Data -> {
@@ -105,6 +112,21 @@ fun MainScreen(
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun MainActions(
+    onOpenFavorites: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onRefresh: () -> Unit,
+    refreshEnabled: Boolean,
+) {
+    TextButton(onClick = onOpenFavorites) { Text(stringResource(Res.string.favorites)) }
+    TextButton(onClick = onOpenProfile) { Text(stringResource(Res.string.profile)) }
+    TextButton(onClick = onRefresh, enabled = refreshEnabled) {
+        Text(stringResource(Res.string.refresh))
     }
 }
 
@@ -137,19 +159,7 @@ private fun MainContent(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(films, key = { it.id }) { film ->
-            Column(
-                modifier = Modifier.clickable { onOpenFilm(film.id) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                AsyncImage(
-                    modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
-                    model = film.posterUrl,
-                    contentDescription = film.name,
-                )
-
-                Text(text = film.name)
-                if (film.id in state.favoriteIds) Text(text = stringResource(Res.string.is_favorite))
-            }
+            FilmCard(film, film.id in state.favoriteIds, onClick = { onOpenFilm(film.id) })
         }
         if (state.loadingNextPage) {
             item(span = { GridItemSpan(maxLineSpan) }) {
