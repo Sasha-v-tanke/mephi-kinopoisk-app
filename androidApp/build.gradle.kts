@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+val kinopoiskApiKey = providers.gradleProperty("kinopoiskApiKey")
+    .orElse(providers.environmentVariable("KINOPOISK_API_KEY"))
+    .getOrElse("")
+val escapedApiKey = kinopoiskApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
@@ -29,6 +34,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "KINOPOISK_API_KEY", "\"$escapedApiKey\"")
     }
     packaging {
         resources {
@@ -50,5 +56,6 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }

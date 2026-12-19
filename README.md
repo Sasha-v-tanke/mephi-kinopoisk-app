@@ -17,11 +17,13 @@ This is a Kotlin Multiplatform project targeting Android, iOS, Desktop (JVM).
 Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
 
 - Android app: `./gradlew :androidApp:assembleDebug`
+- Provide the API key with `KINOPOISK_API_KEY=...` or `-PkinopoiskApiKey=...` when building Android. The key is generated into `BuildConfig` and is never stored in the repository.
 - Desktop app:
   - Hot reload: `./gradlew :desktopApp:hotRun --auto`
   - Standard run: `./gradlew :desktopApp:run`
   - Set the `KINOPOISK_API_KEY` environment variable before starting Desktop to load films from Kinopoisk API.
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+  - Supply `KINOPOISK_API_KEY` as an Xcode build setting (or an untracked xcconfig override). The value is read from the app's `Info.plist`.
 
 ### Running tests
 
