@@ -91,6 +91,7 @@ class KoinGraphTest {
                 object : FavoritesRepository {
                     override suspend fun setFavorite(film: Film, favorite: Boolean) = Unit
                     override fun observeFavorites() = flowOf(emptyList<Film>())
+                    override suspend fun getFavoritesPage(offset: Int, limit: Int) = emptyList<Film>()
                 }
             }
             single<FilmRepository> {
@@ -110,11 +111,12 @@ class KoinGraphTest {
 
             assertEquals(MainState.Loading, main.state.value)
             assertEquals(DetailState.Loading, detail.state.value)
-            assertEquals(FavoritesState.Empty, favorites.state.value)
+            assertEquals(FavoritesState.Loading, favorites.state.value)
 
             runCurrent()
             assertEquals(MainState.Data(listOf(film)), main.state.value)
             assertEquals(DetailState.Data(film), detail.state.value)
+            assertEquals(FavoritesState.Data(emptyList(), endReached = true), favorites.state.value)
         } finally {
             application.close()
             Dispatchers.resetMain()

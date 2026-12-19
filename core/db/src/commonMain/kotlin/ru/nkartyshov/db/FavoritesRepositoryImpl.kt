@@ -18,4 +18,7 @@ internal class FavoritesRepositoryImpl(
         filmDao.observeFavorites()
             .map { films -> films.map { it.toFilm() } }
             .distinctUntilChanged()
+
+    override suspend fun getFavoritesPage(offset: Int, limit: Int): List<Film> =
+        filmDao.getFavoritesPage(offset, limit).map { it.toFilm() }
 }

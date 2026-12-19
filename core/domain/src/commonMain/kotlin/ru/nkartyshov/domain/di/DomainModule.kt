@@ -8,6 +8,8 @@ import ru.nkartyshov.domain.CachedFilmRepository
 import ru.nkartyshov.domain.FilmRepository
 import ru.nkartyshov.domain.use_case.GetFavoritesUseCase
 import ru.nkartyshov.domain.use_case.GetFavoritesUseCaseImpl
+import ru.nkartyshov.domain.use_case.GetFavoritesPageUseCase
+import ru.nkartyshov.domain.use_case.GetFavoritesPageUseCaseImpl
 import ru.nkartyshov.domain.use_case.GetFilmUseCase
 import ru.nkartyshov.domain.use_case.GetFilmUseCaseImpl
 import ru.nkartyshov.domain.use_case.GetFilmsUseCase
@@ -19,6 +21,7 @@ val domainModule = module {
     singleOf(::CachedFilmRepository).bind<FilmRepository>()
     factoryOf(::SetFavoriteUseCaseImpl).bind<SetFavoriteUseCase>()
     factoryOf(::GetFavoritesUseCaseImpl).bind<GetFavoritesUseCase>()
+    factoryOf(::GetFavoritesPageUseCaseImpl).bind<GetFavoritesPageUseCase>()
     factoryOf(::GetFilmUseCaseImpl).bind<GetFilmUseCase>()
     factoryOf(::GetFilmsUseCaseIml).bind<GetFilmsUseCase>()
 }
