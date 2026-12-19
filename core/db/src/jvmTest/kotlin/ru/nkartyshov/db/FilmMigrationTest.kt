@@ -18,6 +18,52 @@ import kotlin.test.assertEquals
 class FilmMigrationTest {
 
     @Test
+    fun migratesGeneratedVersionTwoAndThreeSchemas() = runBlocking {
+        for (version in 2..3) {
+            val directory = Files.createTempDirectory("kinopoisk-migration-v$version").toFile()
+            val path = directory.resolve("films.db").absolutePath
+            try {
+                val schema = checkNotNull(javaClass.getResourceAsStream(
+                    "/ru.nkartyshov.db.FilmDatabase/$version.json",
+                )).bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonObject }
+                    .getValue("database").jsonObject
+
+                BundledSQLiteDriver().open(path).use { connection ->
+                    schema.getValue("entities").jsonArray.forEach { rawEntity ->
+                        val entity = rawEntity.jsonObject
+                        val table = entity.getValue("tableName").jsonPrimitive.content
+                        connection.execSQL(entity.getValue("createSql").jsonPrimitive.content
+                            .replace("${'$'}{TABLE_NAME}", table))
+                    }
+                    schema.getValue("setupQueries").jsonArray.forEach {
+                        connection.execSQL(it.jsonPrimitive.content)
+                    }
+                    connection.execSQL("INSERT INTO films (id, name, genres, countries, favorite) " +
+                        "VALUES ('42', 'Old film', '[]', '[]', 1)")
+                    connection.execSQL("PRAGMA user_version = $version")
+                }
+
+                val database = Room.databaseBuilder<FilmDatabase>(name = path).buildFilmDatabase()
+                try {
+                    assertEquals(listOf("42"), withTimeout(10_000) {
+                        FavoritesRepositoryImpl(database.filmDao()).observeFavorites().first().map { it.id }
+                    })
+                } finally {
+                    database.close()
+                }
+                BundledSQLiteDriver().open(path).use { connection ->
+                    connection.prepare("PRAGMA user_version").use { statement ->
+                        check(statement.step())
+                        assertEquals(4L, statement.getLong(0))
+                    }
+                }
+            } finally {
+                directory.deleteRecursively()
+            }
+        }
+    }
+
+    @Test
     fun migratesVersionOneWithoutLosingFilms() = runBlocking {
         val directory = Files.createTempDirectory("kinopoisk-migration").toFile()
         val path = directory.resolve("films.db").absolutePath
