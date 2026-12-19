@@ -9,6 +9,7 @@ import io.ktor.client.request.header
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import org.koin.core.module.dsl.onClose
+import org.koin.core.module.dsl.withOptions
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -21,13 +22,13 @@ import ru.nkartyshov.network.KinopoiskApiImpl
 const val KINOPOISK_API_KEY_PROPERTY = "kinopoiskApiKey"
 
 val networkModule = module {
-    single {
+    single<HttpClient> {
         val apiKey = getProperty(KINOPOISK_API_KEY_PROPERTY, "")
         HttpClient {
             configureKinopoisk(apiKey)
         }
-    } onClose {
-        it?.close()
+    } withOptions {
+        onClose { it?.close() }
     }
 
     singleOf(::KinopoiskApiImpl).bind<KinopoiskApi>()
