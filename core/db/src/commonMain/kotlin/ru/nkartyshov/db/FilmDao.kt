@@ -18,6 +18,9 @@ internal abstract class FilmDao {
     @Query("SELECT * FROM films WHERE favorite = 1 ORDER BY name, id")
     abstract fun observeFavorites(): Flow<List<FilmEntity>>
 
+    @Query("SELECT * FROM films WHERE favorite = 1 ORDER BY name, id LIMIT :limit OFFSET :offset")
+    abstract suspend fun getFavoritesPage(offset: Int, limit: Int): List<FilmEntity>
+
     @Query("SELECT * FROM films WHERE id = :id")
     abstract suspend fun getFilm(id: String): FilmEntity?
 
