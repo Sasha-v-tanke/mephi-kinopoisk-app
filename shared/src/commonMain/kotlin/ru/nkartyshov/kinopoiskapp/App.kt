@@ -4,15 +4,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import androidx.savedstate.serialization.SavedStateConfiguration
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import kotlinx.serialization.modules.subclass
 import org.koin.compose.KoinApplication
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -23,6 +27,16 @@ import ru.nkartyshov.kinopoiskapp.di.sharedModule
 import ru.nkartyshov.main.MainScreen
 import ru.nkartyshov.main.MainViewModel
 import ru.nkartyshov.network.di.KINOPOISK_API_KEY_PROPERTY
+
+private val navigationConfig = SavedStateConfiguration {
+    serializersModule = SerializersModule {
+        polymorphic(NavKey::class) {
+            subclass(AppRoute.Main::class, AppRoute.Main.serializer())
+            subclass(AppRoute.Detail::class, AppRoute.Detail.serializer())
+            subclass(AppRoute.Favorites::class, AppRoute.Favorites.serializer())
+        }
+    }
+}
 
 @Composable
 fun App(apiKey: String = "") {
@@ -39,33 +53,41 @@ internal fun App(apiKey: String, platformModule: Module?) {
             },
         ) {
             val mainViewModel: MainViewModel = koinViewModel()
-            var selectedFilmId by rememberSaveable { mutableStateOf<String?>(null) }
-            var favoritesOpened by rememberSaveable { mutableStateOf(false) }
+            val backStack = rememberNavBackStack(navigationConfig, AppRoute.Main)
+            val goBack = { if (backStack.size > 1) backStack.removeLast() }
 
-            val id = selectedFilmId
-            if (favoritesOpened) {
-                FavoritesScreen(onBack = { favoritesOpened = false })
-            } else if (id == null) {
-                MainScreen(
-                    onOpenFilm = { selectedFilmId = it },
-                    onOpenFavorites = { favoritesOpened = true },
-                    viewModel = mainViewModel,
-                )
-            } else {
-                val owner = remember(id) {
-                    object : ViewModelStoreOwner {
-                        override val viewModelStore = ViewModelStore()
+            NavDisplay(
+                backStack = backStack,
+                onBack = goBack,
+                entryProvider = entryProvider {
+                    entry<AppRoute.Main> {
+                        MainScreen(
+                            onOpenFilm = { backStack.add(AppRoute.Detail(it)) },
+                            onOpenFavorites = { backStack.add(AppRoute.Favorites) },
+                            viewModel = mainViewModel,
+                        )
                     }
-                }
-
-                DisposableEffect(owner) {
-                    onDispose { owner.viewModelStore.clear() }
-                }
-
-                CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-                    DetailScreen(id = id, onBack = { selectedFilmId = null })
-                }
-            }
+                    entry<AppRoute.Favorites> {
+                        FavoritesScreen(
+                            onOpenFilm = { backStack.add(AppRoute.Detail(it)) },
+                            onBack = goBack,
+                        )
+                    }
+                    entry<AppRoute.Detail> { current ->
+                        val owner = remember(current.id) {
+                            object : ViewModelStoreOwner {
+                                override val viewModelStore = ViewModelStore()
+                            }
+                        }
+                        DisposableEffect(owner) {
+                            onDispose { owner.viewModelStore.clear() }
+                        }
+                        CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                            DetailScreen(id = current.id, onBack = goBack)
+                        }
+                    }
+                },
+            )
         }
     }
 }

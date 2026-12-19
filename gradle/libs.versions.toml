@@ -18,6 +18,7 @@ kotlinStdlib = "2.4.20"
 runner = "1.7.0"
 core = "1.7.0"
 koin = "4.2.2"
+navigation3 = "1.1.1"
 ktor = "3.5.2"
 coil = "3.6.3"
 
@@ -71,6 +72,7 @@ koin-android = { module = "io.insert-koin:koin-android" }
 koin-compose = { module = "io.insert-koin:koin-compose" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel" }
 koin-test = { module = "io.insert-koin:koin-test" }
+navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 
 [plugins]
 room = { id = "androidx.room", version.ref = "room" }
