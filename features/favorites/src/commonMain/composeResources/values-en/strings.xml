@@ -2,5 +2,7 @@
 <resources>
     <string name="favorites">Favorites</string>
     <string name="back">Back</string>
-    <string name="favorites_screen">Favorites screen</string>
+    <string name="favorites_screen">No favorite films yet</string>
+    <string name="load_error">Could not load favorites</string>
+    <string name="retry">Retry</string>
 </resources>

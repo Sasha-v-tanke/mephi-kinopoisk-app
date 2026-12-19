@@ -2,5 +2,7 @@
 <resources>
     <string name="favorites">Избранное</string>
     <string name="back">Назад</string>
-    <string name="favorites_screen">Экран избранного</string>
+    <string name="favorites_screen">Пока нет избранных фильмов</string>
+    <string name="load_error">Не удалось загрузить избранное</string>
+    <string name="retry">Повторить</string>
 </resources>
